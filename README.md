@@ -1,4 +1,4 @@
-# wifi-mesh-vs-repetidor
+# wifi-mesh-vs-repetidor · v2.0.0
 
 Vídeo vertical Reox Lab (1080×1920, 45,0 s, 30 fps): ¿mesh o repetidor
 para llevar wifi a las recámaras? Secuela del vídeo del wifi en el dormitorio.
@@ -22,17 +22,38 @@ router + 2 puntos mesh (pasillo y frente a las recámaras).
 | + repetidor | 94,6 % | 98,8 % | 66 Mbit/s |
 | Mesh ×2 | 100,0 % | 100,0 % | 223 Mbit/s |
 
-Veredicto: cobertura parecida, velocidad no — el mesh da 3,4× la velocidad
-mediana en recámaras en este modelo. La ubicación manda: un repetidor bien
-puesto gana a un mesh mal puesto. Tu casa varía; es un modelo 2D simplificado.
+En esta simulación, la velocidad mediana con dos puntos mesh alcanza
+3,4× la del repetidor. Cambian tanto el número de nodos como el tipo
+de retorno. La comparación no aísla el efecto de una sola variable.
 
-## Uso
+## Cómo se animan los frentes
+
+La planta se transpone para ocupar el formato vertical. El router emite
+en dorado, el repetidor en rosa y los puntos mesh en verde menta. Cada
+pulso recorre 4,5 m por segundo de vídeo y sale uno cada 0,78 s.
+Son tiempos de animación. El modelo no estima latencias reales.
+
+En `modelo.py`, `campo` calcula la distancia y comprime la pérdida de
+brillo para que los frentes débiles sigan siendo visibles. `onda` deja
+a oscuras los puntos a los que aún no llega el frente. `emisiones` suma
+el tiempo de viaje de cada salto y añade medio ciclo de espera al
+repetidor para ilustrar el reparto de canal. Estas funciones visuales
+son independientes de `resultados`. Los muebles y las ventanas son
+elementos gráficos. Solo los tabiques y huecos del modelo afectan al RSSI.
+
+## Reproducción
+
+Se necesitan Python 3, NumPy, Pillow, pytest, FFmpeg con libx264 y
+Montserrat. Se admite `~/.fonts/Montserrat-Variable.ttf` o el paquete
+`fonts-montserrat` de Debian. El logo debe estar en `assets/logo-v2.png`.
+La exportación final requiere `assets/audio.wav` preparado a −14 LUFS.
 
 ```bash
-python3 modelo.py        # imprime las métricas
-python3 -m pytest -q     # pruebas
-python3 render.py        # genera el mp4 (audio en assets/audio.wav)
+python3 modelo.py
+python3 -m pytest -q tests/test_modelo.py
+python3 render.py --mosaico  # mosaico-v200.png, 12 fotogramas
+python3 render.py --previa   # previa-v200.mp4 sin audio
+python3 render.py            # wifi-mesh-vs-repetidor-9x16-v200.mp4
 ```
 
-Simulado con Python / NumPy. Música instrumental generada con ACE-Step 1.5
-(MIT) para este vídeo. Ciencia y tecnología sin humo — @reoxlab
+Simulado con Python / NumPy · @reoxlab

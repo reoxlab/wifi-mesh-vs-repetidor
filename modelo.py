@@ -138,3 +138,48 @@ if __name__ == "__main__":
               f"{e['recamaras_vel_mediana']:6.1f} Mbit/s  RSSI mediano rec.: "
               f"{e['recamaras_rssi_mediano']:5.1f} dBm")
     print("retornos dBm:", {k: round(v, 1) for k, v in r["retornos_dbm"].items()})
+
+
+# Reloj didáctico en metros por segundo de vídeo, sin efecto en las métricas.
+V = 4.5
+PERIODO = 0.78
+
+
+def emisiones(clave):
+    """Devuelve pares (nodo, inicio en segundos) para el escenario indicado.
+
+    El repetidor espera medio ciclo tras recibir el primer frente. En mesh
+    cada salto usa su propio enlace y puede emitir en cuanto llega el frente.
+    """
+    nodos = {"router": (), "repetidor": (REPETIDOR,), "mesh": (MESH_1, MESH_2)}
+    pasos = [(ROUTER, 0.0)]
+    for nodo in nodos[clave]:
+        anterior, inicio = pasos[-1]
+        viaje = np.hypot(nodo[0] - anterior[0], nodo[1] - anterior[1]) / V
+        espera = PERIODO / 2 if clave == "repetidor" else 0
+        pasos.append((nodo, inicio + viaje + espera))
+    return pasos
+
+
+def campo(nodo, X, Y):
+    """Devuelve distancia y brillo para el nodo y las coordenadas X, Y en m.
+
+    Comprimimos el rango visual para distinguir incluso los frentes débiles.
+    Los huecos de puerta siguen libres según cruces().
+    """
+    d = np.hypot(X - nodo[0], Y - nodo[1])
+    perdida = PARED_DB * cruces(*nodo, X, Y)
+    brillo = 10 ** (-perdida / 42) / np.sqrt(1 + d / 6)
+    return d, brillo.astype(np.float32)
+
+
+def onda(d, brillo, t):
+    """Devuelve intensidad del frente y su estela a t segundos de la emisión.
+
+    d y brillo proceden de campo(). El módulo repite pulsos solo detrás
+    del primer frente, para que nunca aparezcan antes de su llegada.
+    """
+    radio = V * t
+    fase = (radio - d) % (V * PERIODO)
+    pulso = 1 / (1 + (fase / 0.14) ** 2)
+    return np.where(d <= radio, brillo * pulso, 0)
