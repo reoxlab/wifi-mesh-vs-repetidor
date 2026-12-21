@@ -128,6 +128,9 @@ CUARTOS = [("COCINA", 2.0, 1.5), ("BAÑO", 6.0, 1.25), ("RECÁMARA 1", 10.0, 1.5
            ("COMEDOR", 6.5, 6.8), ("ESTUDIO", 10.0, 6.8)]
 
 
+_PLANOS = {}
+
+
 def plano(im, ox, oy, ancho, alfa=255, etiquetas=True):
     """Dibuja paredes y etiquetas de cuartos sobre el mapa en (ox, oy).
 
@@ -135,6 +138,10 @@ def plano(im, ox, oy, ancho, alfa=255, etiquetas=True):
     activa los nombres de cuarto. No devuelve valores.
     """
     esc = ancho / M.ANCHO
+    clave = (ox, oy, ancho, alfa, etiquetas, im.size)
+    if clave in _PLANOS:
+        im.paste(Image.alpha_composite(im.convert("RGBA"), _PLANOS[clave]).convert("RGB"), (0, 0))
+        return
     capa = Image.new("RGBA", im.size, (0, 0, 0, 0))
     d = ImageDraw.Draw(capa)
     for (ax, ay, bx, by) in M.PAREDES:
@@ -142,13 +149,14 @@ def plano(im, ox, oy, ancho, alfa=255, etiquetas=True):
                (255, 248, 234, alfa), max(3, int(esc * 0.07)))
     d.rectangle((ox, oy, ox + ancho, oy + M.ALTO * esc), outline=(204, 167, 87, alfa),
                 width=max(3, int(esc * 0.06)))
-    im.paste(Image.alpha_composite(im.convert("RGBA"), capa).convert("RGB"), (0, 0))
     if etiquetas:
         for nombre, cx, cy in CUARTOS:
-            txt(im, ox + cx * esc + 2, oy + cy * esc + 2, nombre, int(esc * 0.34), 800,
+            txt(capa, ox + cx * esc + 2, oy + cy * esc + 2, nombre, int(esc * 0.34), 800,
                 "#131315", maximo=int(esc * 3.4))
-            txt(im, ox + cx * esc, oy + cy * esc, nombre, int(esc * 0.34), 800,
+            txt(capa, ox + cx * esc, oy + cy * esc, nombre, int(esc * 0.34), 800,
                 BLANCO, maximo=int(esc * 3.4))
+    _PLANOS[clave] = capa
+    im.paste(Image.alpha_composite(im.convert("RGBA"), capa).convert("RGB"), (0, 0))
 
 
 def nodo(im, pos, t, etiqueta, color=DORADO, ondas=True, alfa=1.0):
@@ -245,14 +253,20 @@ def titulo(im, linea1, linea2, sub, color2=DORADO):
         txt(im, 540, 362 - 8, sub, 0, 600, GRIS) if False else None
 
 
+_LEYENDA = None
+
+
 def leyenda(im):
     """Dibuja la escala de color RSSI con la marca del umbral -67 dBm."""
+    global _LEYENDA
     x0, x1, y = 140, 940, 1568
-    for i in range(x1 - x0):
-        rssi = -86 + 52 * i / (x1 - x0)
+    if _LEYENDA is None:
+        rssi = -86 + 52 * np.arange(x1 - x0) / (x1 - x0)
         xs = [p[0] for p in PARADAS]
-        col = tuple(int(np.interp(rssi, xs, [p[1][c] for p in PARADAS])) for c in range(3))
-        ImageDraw.Draw(im).line((x0 + i, y, x0 + i, y + 26), col, 1)
+        cols = np.stack([np.interp(rssi, xs, [p[1][c] for p in PARADAS])
+                         for c in range(3)], axis=1)
+        _LEYENDA = Image.fromarray(np.uint8(np.repeat(cols[None, :, :], 26, axis=0)))
+    im.paste(_LEYENDA, (x0, y))
     xu = x0 + (x1 - x0) * (-67 + 86) / 52
     d = ImageDraw.Draw(im)
     d.line((xu, y - 12, xu, y + 38), BLANCO, 4)
