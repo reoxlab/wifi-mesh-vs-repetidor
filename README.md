@@ -44,7 +44,7 @@ elementos gráficos. Solo los tabiques y huecos del modelo afectan al RSSI.
 ## Reproducción
 
 Se necesitan Python 3, NumPy, Pillow, pytest, FFmpeg con libx264 y
-Montserrat. Se admite `~/.fonts/Montserrat-Variable.ttf` o el paquete
+Montserrat. Se admite `Montserrat instalada` o el paquete
 `fonts-montserrat` de Debian. El logo debe estar en `assets/logo-v2.png`.
 La exportación final requiere `assets/audio.wav` preparado a −14 LUFS.
 
